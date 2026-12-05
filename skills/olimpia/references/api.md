@@ -35,6 +35,8 @@ Base URL `https://api.olimpia.dev`, header `Authorization: Bearer $OLIMPIA_TOKEN
 | Deployments | `GET /apps/<app_id>/deployments` |
 | Build log | `GET /apps/<app_id>/deployments/<deployment_id>/log?offset=0` |
 | Env vars | `GET` / `PUT /apps/<app_id>/env` with `{"vars": [{"key": "...", "value": "..."}]}` (PUT replaces all), or `PATCH` with `{"set": {"KEY": "value"}, "remove": ["OLD"]}` to merge |
+| Postgres extensions | `GET /postgres/<database_id>/extensions`; `PUT /postgres/<database_id>/extensions/<name>` with `{"enabled": true}` (`false` drops it) |
+| Postgres replication | `GET` / `PUT /postgres/<database_id>/replication` with `{"enabled": true}`; `POST /postgres/<database_id>/publications` with `{"name": "cdc", "tables": ["orders"]}` (omit `tables` for all); `DELETE /postgres/<database_id>/publications/<name>`; `DELETE /postgres/<database_id>/slots/<name>` |
 
 ## Deploy from GitHub Actions
 

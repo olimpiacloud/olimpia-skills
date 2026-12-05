@@ -3,6 +3,8 @@
 ## Contents
 - Connecting apps
 - Postgres: ORMs, migrations and SQL
+- Postgres extensions
+- Logical replication (CDC)
 - Postgres backups
 - Redis
 - Buckets
@@ -26,13 +28,37 @@ These are internal URLs on Olimpia's private network: no TLS parameters needed, 
 
 ## Postgres
 
-- Version 18. User `app` owns the database `app` (not a superuser: no `CREATE EXTENSION` for untrusted extensions, no `ALTER SYSTEM`). The trusted contrib extensions work: `pgcrypto`, `citext`, `pg_trgm`, `unaccent`, `hstore`, `uuid-ossp`.
+- Version 18. User `app` owns the database `app` and is not a superuser (no `ALTER SYSTEM`, no extensions outside the catalog). Nothing on Olimpia needs a superuser: extensions, `pg_cron` and publications are created through the tools below. `app` can still run `CREATE EXTENSION` itself for trusted contrib ones (`pgcrypto`, `citext`, `pg_trgm`, `unaccent`, `hstore`, `uuid-ossp`).
 - Limits: 8 GiB of memory, 4 CPUs and 20 connections for `app`. During a deploy the old and the new version of an app are connected at the same time, so keep each app's pool at 10 or less, and lower when several apps share the database (`too many connections for role "app"` otherwise).
-- pgvector: `create_resource(kind="postgres", name, vector=true)` creates it from `pgvector/pgvector:pg18`, so `CREATE EXTENSION vector` works (embeddings, similarity search). The default image (`postgres:18-alpine`) does not have it, and the image cannot change later: if the app needs vectors, pass `vector=true` from the start; for an existing database without it, create a new one and move the data. `get_project` shows each database's `image`.
+- pgvector: `create_resource(kind="postgres", name, extensions=["vector"])` (or `vector=true`), or `set_extension(database, name="vector", enabled=true)` on an existing database. See [Postgres extensions](#postgres-extensions).
 - Prisma: `DATABASE_URL` works as is. Run migrations at start (`"start": "prisma migrate deploy && node server.js"`): the build runs on separate machines and cannot reach the database.
 - Drizzle, Knex, TypeORM, SQLAlchemy, Django, Ecto, sqlx: read `DATABASE_URL`; run migrations on start or as a release step in the start command.
 - Inspect with `list_tables` and `query_postgres(database, sql)`: read mode accepts one SELECT/WITH/VALUES query (or EXPLAIN) of up to 100 KB, with an 8 s timeout, and returns up to 200 rows or 256 KB as JSON (`truncated: true` when cut).
 - `query_postgres(..., write=true, confirm="<database name>")` runs any statements separated by `;` in one transaction with a 30 s timeout, as the `app` role, and returns only `rows_affected` of the last one. Use it for quick fixes or seeding; prefer the app's migrations for schema changes. Ask the user before every write and pass `confirm` only after they approve it.
+
+## Postgres extensions
+
+Databases created since 2026-12-05 run Olimpia's Postgres 18 image with pgvector and a fixed catalog of 37 extensions: `vector`, `pg_cron`, `pg_stat_statements`, `postgis` (+ `postgis_raster`, `postgis_topology`), `h3`, `h3_postgis`, `pg_partman`, `pg_repack`, `hypopg`, `pg_ivm`, `pg_uuidv7`, `hll`, `tdigest`, `pg_buffercache`, `pgstattuple`, `pg_prewarm`, `postgres_fdw`, `dblink` and contrib ones (`pg_trgm`, `citext`, `hstore`, `unaccent`, `pgcrypto`, `uuid-ossp`, `btree_gin`, `btree_gist`, `ltree`, `fuzzystrmatch`, `intarray`, `cube`, `earthdistance`, `isn`, `seg`, `tablefunc`, `moddatetime`). Nothing that runs shell, reads files or makes HTTP calls (`unknown_extension`).
+
+- Pick them at creation with `create_resource(kind="postgres", name, extensions=["pg_cron", "postgis"])`, or later with `set_extension(database, name, enabled=true)`. `list_extensions(database)` shows the catalog with versions and what is installed. Changes apply at once, no restart.
+- Olimpia creates the extension and grants `app` what it needs (the `cron` schema, `pg_read_all_stats` for `pg_stat_statements`, the `topology` schema, `postgres_fdw` usage). Never ask the user for a superuser or try `ALTER ROLE app SUPERUSER`.
+- `pg_cron` jobs run in database `app` as `app`, in UTC, 4 at a time: `SELECT cron.schedule('cleanup', '0 3 * * *', $$DELETE FROM sessions WHERE expires_at < now()$$)` with `query_postgres(write=true)`, or from a migration.
+- `set_extension(..., enabled=false, confirm="<database name>")` runs `DROP EXTENSION`; it fails with `extension_in_use` while a column, index or other extension depends on it. Dropping `pg_cron` deletes every job.
+- Databases created before 2026-12-05 keep `postgres:18-alpine` or `pgvector/pgvector:pg18` (`image` in `get_project`) and only offer what that image has (contrib, plus `vector` on the pgvector one). `pg_cron`, `pg_stat_statements`, PostGIS and logical replication need the new image; moving is a dump and restore into a new database.
+
+## Logical replication (CDC)
+
+Databases created since 2026-12-05 have `wal_level=logical` (older ones answer `logical_replication_unavailable`). Consumers such as Google Datastream, Debezium, Fivetran or Airbyte read every change.
+
+1. Consumers outside Olimpia need the database public: `set_public_access(public=true)` (ask first).
+2. `set_replication(database, enabled=true)` creates the `cdc` user (REPLICATION, read access to the app's tables including future ones, 10 connections, its own password). `get_replication` returns the user and password: secrets.
+3. `create_publication(database, name, tables?)`: without `tables` it covers every table, including future ones. From SQL the app can run `SELECT olimpia.create_publication('<name>')` (all tables). Names: lowercase letters, digits and `_`.
+4. The slot uses `pgoutput`. Debezium creates it; Datastream, Fivetran and Airbyte expect it to exist: the user creates it connected as `cdc` (`app` cannot): `SELECT pg_create_logical_replication_slot('<slot>', 'pgoutput')`. Slot names cannot start with `olimpia`.
+
+- Tables without a primary key (`tables_without_key` in `get_replication`) make `UPDATE` and `DELETE` fail while an all-tables publication exists: add a primary key or run `ALTER TABLE <table> REPLICA IDENTITY FULL`.
+- Slots survive failovers (delivery is at least once, so consumers may see a few changes twice). Olimpia never drops them for size, and the WAL they retain counts as the database's storage: suggest `drop_replication_slot(database, name, confirm)` for slots that are inactive or no longer used (`retained_bytes`, `active` in `get_replication`). The consumer then has to start over with a new snapshot.
+- `set_replication(enabled=false, confirm)` drops the `cdc` user and disconnects consumers; publications and slots stay (and keep retaining WAL).
+- Datastream (tested end to end into BigQuery): host `db.olimpia.cc`, port 5432, user `cdc.pg-<id>`, database `app`, encryption with server verification using the ISRG Root X1 CA and server hostname `db.olimpia.cc`, IP allowlisting connectivity (no private connectivity), and the slot and publication names from Olimpia.
 
 ## Postgres backups
 
@@ -103,7 +129,8 @@ const { emailId } = await res.json();
 By default Postgres and Redis only accept connections from the user's apps on Olimpia. To connect from a laptop, a BI tool or another cloud, ask the user, then `set_public_access(kind, name, public=true, confirm="<name>")` (or `create_resource(..., public=true)` for a new one) and use `public_url` from `get_connection`:
 
 - Host `pg-<id>.db.olimpia.cc:5432` / `rd-<id>.db.olimpia.cc:6379`, TLS required with SNI.
-- Postgres: `sslmode=require`, libpq 14 or newer (`psql`, recent drivers).
+- Postgres: `sslmode=require`, libpq 14 or newer (`psql`, recent drivers). Plaintext connections are refused.
+- Postgres clients that do not send SNI (old JDBC, Google Datastream, AWS DMS, some BI tools): `public_url_without_sni`, which is `postgresql://app.pg-<id>:<password>@db.olimpia.cc:5432/app?sslmode=require` (same port and password; `pg-<id>` is the first label of the public host). The replication user is `cdc.pg-<id>`. If the client cannot change the user, keep `app` and pass `options=olimpia=pg-<id>`.
 - Redis: `rediss://` scheme.
 
 Turn it off again when it is no longer needed.
