@@ -13,7 +13,7 @@
 [Olimpia](https://olimpia.dev) is a cloud platform from Buenos Aires: app hosting, managed Postgres and Redis, S3-compatible buckets and transactional email, grouped in projects. This repository gives your agent two things:
 
 - **The Olimpia MCP server** (`https://api.olimpia.dev/mcp`): tools to create apps, upload and deploy code, deploy ready-made templates of open-source tools (n8n, cal.com, Infisical...), set env vars, create and connect databases, run SQL, turn on Postgres extensions and logical replication, schedule backups, send email from your domain, add domains, read logs and analytics and estimate costs. It signs in with OAuth the first time.
-- **The `olimpia` skill**: the workflows and the details agents get wrong otherwise, like binding to `$PORT`, uploading a folder, connecting a database, staying within the resource limits and fixing failed builds.
+- **The `olimpia` skill**: the workflows and the details agents get wrong otherwise, like binding to `$PORT`, uploading a folder, connecting a database, staying within the plan and the resource limits and fixing failed builds.
 
 ## Install
 

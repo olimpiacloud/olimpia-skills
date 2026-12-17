@@ -29,7 +29,7 @@ These are internal URLs on Olimpia's private network: no TLS parameters needed, 
 ## Postgres
 
 - Version 18. User `app` owns the database `app` and is not a superuser (no `ALTER SYSTEM`, no extensions outside the catalog). Nothing on Olimpia needs a superuser: extensions, `pg_cron` and publications are created through the tools below. `app` can still run `CREATE EXTENSION` itself for trusted contrib ones (`pgcrypto`, `citext`, `pg_trgm`, `unaccent`, `hstore`, `uuid-ossp`).
-- Limits: 8 GiB of memory, 4 CPUs and 20 connections for `app`. During a deploy the old and the new version of an app are connected at the same time, so keep each app's pool at 10 or less, and lower when several apps share the database (`too many connections for role "app"` otherwise).
+- Limits: 8 GiB of memory and 4 CPUs (512 MB and 1 CPU on the Free plan), and 20 connections for `app`. During a deploy the old and the new version of an app are connected at the same time, so keep each app's pool at 10 or less, and lower when several apps share the database (`too many connections for role "app"` otherwise).
 - pgvector: `create_resource(kind="postgres", name, extensions=["vector"])` (or `vector=true`), or `set_extension(database, name="vector", enabled=true)` on an existing database. See [Postgres extensions](#postgres-extensions).
 - Prisma: `DATABASE_URL` works as is. Run migrations at start (`"start": "prisma migrate deploy && node server.js"`): the build runs on separate machines and cannot reach the database.
 - Drizzle, Knex, TypeORM, SQLAlchemy, Django, Ecto, sqlx: read `DATABASE_URL`; run migrations on start or as a release step in the start command.
@@ -77,13 +77,14 @@ To restore, the user downloads a file from the dashboard (Postgres → Backups) 
 ## Redis
 
 - Version 8, persisted to disk (AOF), no eviction: keys are never dropped, which suits queues (BullMQ, Sidekiq, Celery).
+- Not in the Free plan (`plan_limit`): use Postgres for sessions, cache and queues there.
 - Limits: 2 GiB of memory, 2 CPUs and 1 GB of data (`maxmemory`). Past 1 GB, writes fail with `OOM command not allowed when used memory > 'maxmemory'` while reads keep working: delete keys or set TTLs, since nothing is evicted. For a cache, set a TTL on every key.
 - User `default`; admin commands (`CONFIG`, `ACL`, `SHUTDOWN`) and `MIGRATE` are disabled.
 - Use `REDIS_URL` as is (`redis://default:...@host:6379`).
 
 ## Buckets
 
-S3-compatible storage. Each bucket has its own access key limited to it. Any S3 SDK works:
+S3-compatible storage. Each bucket has its own access key limited to it. The Free plan holds one bucket of 1 GB: past it, uploads answer `403 AccessDenied` until there is room or the user chooses a plan; reads and deletes keep working. Any S3 SDK works:
 
 ```js
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
@@ -95,7 +96,7 @@ The AWS SDKs read `AWS_ENDPOINT_URL_S3` and `AWS_REGION` (`auto`) automatically.
 
 ## Email
 
-Transactional email from a domain the user owns. One domain per `create_resource(kind="email", name="mail.example.com")`; prefer a subdomain so its reputation stays apart from the user's mailbox. A domain exists once in all of Olimpia (`domain_taken` otherwise) and cannot be under olimpia.dev or olimpia.cc.
+Transactional email from a domain the user owns. Not in the Free plan (`plan_limit`). One domain per `create_resource(kind="email", name="mail.example.com")`; prefer a subdomain so its reputation stays apart from the user's mailbox. A domain exists once in all of Olimpia (`domain_taken` otherwise) and cannot be under olimpia.dev or olimpia.cc.
 
 1. `create_resource` returns `dns_records` (DKIM and SPF TXT, an MX, and a recommended `_dmarc` TXT). Names are relative to the domain's zone. Ask the user to create them; you cannot.
 2. `get_connection(kind="email", name)` checks them again on every call. `status`: `NOT_STARTED` or `FAILED` (records missing or wrong), `PENDING` (checking), `SUCCESS` (verified). Sending is rejected until `SUCCESS`.

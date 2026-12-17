@@ -60,20 +60,23 @@ Common causes:
 
 ## Limits
 
-Every app and database runs with fixed limits; they cannot be raised, so the fix is in the app.
+Every app and database runs with fixed limits: the ones below on Hobby and Pro; on Free, 512 MB and 1 vCPU for the app and for the Postgres. `get_usage` returns the plan. On Free, choosing a plan raises them within a minute; otherwise the fix is in the app.
 
-- **App killed for memory** (4 GiB, no swap): the process dies without a stack trace (at most a `Killed` line) and the app boots again a few seconds later. Stream large files and query results instead of loading them, lower the worker or thread count, cap the runtime heap (`NODE_OPTIONS=--max-old-space-size=3072`), or move heavy jobs to another app.
+- **App killed for memory** (4 GiB, 512 MB on Free, no swap): the process dies without a stack trace (at most a `Killed` line) and the app boots again a few seconds later. Stream large files and query results instead of loading them, lower the worker or thread count, cap the runtime heap (`NODE_OPTIONS=--max-old-space-size=3072`, or `384` on Free), or move heavy jobs to another app.
 - **CPU** (4 CPUs): the app is slowed down, not killed. Look for slow requests with `duration_ms:>1000`.
 - **Processes** (2,048 processes and threads): `fork: Resource temporarily unavailable` or `can't start new thread`. Lower the worker count and reuse thread pools.
 - **Disk**: an app that writes more than 5 GiB to its own filesystem is restarted with a clean one, and every deploy resets it too. Store files in a bucket and rotate or drop temporary files.
 - **Network**: raw sockets are not available, so `ping` fails from an app; test connectivity with TCP or HTTP.
 - **Postgres** (8 GiB, 4 CPUs): `too many connections for role "app"` means the pools of the apps add up to more than 20; see [data.md](data.md#postgres).
 - **Redis** (2 GiB, 2 CPUs): `OOM command not allowed when used memory > 'maxmemory'` means it holds 1 GB of data; delete keys or add TTLs, since nothing is evicted.
+- **Bucket** (1 GB on Free): past it, uploads fail with `403 AccessDenied` (`bucket_full` in the console and the API) while reads and deletes keep working. Delete files or ask the user to choose a plan; writes come back within minutes. Don't rotate the key: it changes nothing.
 
 ## Tool errors
 
 | Error | What to do |
 | --- | --- |
+| `plan_limit` | The Free plan holds 1 project, 1 app, 1 Postgres and 1 bucket, without Redis or email domains, counted across all the Free teams of the owner. Reuse what exists, or ask the user to delete something or to choose Hobby or Pro in the console, under Billing. Do not retry until then. |
+| `bucket_full` | The bucket is over the 1 GB of the Free plan. See "Limits". |
 | `app_limit` | The account already has 20 apps (copies made by `create_environment` count). Ask the user which one to delete. |
 | `environment_limit` | The project already has 5 environments. |
 | `too_many_creates` | More than 30 apps, databases, buckets, email domains, projects or environments were created in the last hour. Wait; do not retry in a loop. |

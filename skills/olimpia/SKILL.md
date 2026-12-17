@@ -1,6 +1,6 @@
 ---
 name: olimpia
-description: Deploys and operates apps, Postgres, Redis, S3-compatible buckets and transactional email on Olimpia (olimpia.dev, apps at *.olimpia.cc) through the Olimpia MCP server. Covers deploying a local folder, a GitHub repo or a ready-made template of an open-source tool (n8n, cal.com, Infisical, Umami, Metabase...), environment variables, connecting databases, sending email from the user's domain, running SQL, Postgres extensions (pgvector, pg_cron, PostGIS...), logical replication (CDC) to tools such as Datastream or Debezium, scheduled Postgres backups, custom domains, logs, web analytics, cost estimates, resource limits and fixing failed builds or crashing apps. Use when the user mentions Olimpia, olimpia.dev or olimpia.cc, or asks to deploy, host, publish or put online an app, self-host an open-source tool, create a database, Redis or bucket, send emails from their app, or debug a deployment while the Olimpia MCP server is connected.
+description: Deploys and operates apps, Postgres, Redis, S3-compatible buckets and transactional email on Olimpia (olimpia.dev, apps at *.olimpia.cc) through the Olimpia MCP server. Covers deploying a local folder, a GitHub repo or a ready-made template of an open-source tool (n8n, cal.com, Infisical, Umami, Metabase...), environment variables, connecting databases, sending email from the user's domain, running SQL, Postgres extensions (pgvector, pg_cron, PostGIS...), logical replication (CDC) to tools such as Datastream or Debezium, scheduled Postgres backups, custom domains, logs, web analytics, plans and cost estimates, resource limits and fixing failed builds or crashing apps. Use when the user mentions Olimpia, olimpia.dev or olimpia.cc, or asks to deploy, host, publish or put online an app, self-host an open-source tool, create a database, Redis or bucket, send emails from their app, or debug a deployment while the Olimpia MCP server is connected.
 ---
 
 # Olimpia
@@ -15,15 +15,33 @@ Olimpia is a cloud platform. Everything lives in **projects**:
 
 Names are 3-63 characters: lowercase letters, digits and hyphens.
 
+## Plans
+
+| | Free | Hobby (USD 5/month) and Pro (USD 20/month) |
+| --- | --- | --- |
+| Projects | 1 | 20 |
+| Apps | 1 (512 MB, 1 vCPU) | 20 (4 GiB, 4 vCPU) |
+| Postgres | 1 (512 MB, 1 vCPU) | 10 (8 GiB, 4 vCPU) |
+| Buckets | 1, up to 1 GB | 10, no storage cap |
+| Redis, email domains | none | 10 each |
+
+Every new account starts on Free: no card, no expiry, never billed. Hobby includes USD 5 of usage a month and Pro USD 20; usage above that is paid. An account with usage credits has the caps of Hobby and Pro.
+
+- `get_usage` returns the plan in `account.plan` (`free`, `credits`, `hobby`, `pro` or `exempt`) and, on Free, its caps in `account.limits`. Check it before creating several resources.
+- On Free, use the project the account already has (`list_projects`): `create_project` and a second app, Postgres or bucket answer `plan_limit`. So does `create_environment` with copies, and any template or app that needs Redis or email. Apps, databases and buckets count together across all the Free teams of the same owner.
+- On `plan_limit`, stop and tell the user what doesn't fit. They can reuse or delete something, or choose a plan in the console under Billing. Only the user can subscribe: never delete a resource on your own to make room.
+- Fit the app in 512 MB on Free: one worker process, a capped heap (`NODE_OPTIONS=--max-old-space-size=384`), small connection pools, and no Redis (keep sessions, cache and queues in Postgres).
+- After the user chooses a plan, the running app and database grow to its limits within a minute, without a restart or a deploy.
+
 ## Limits
 
 | Resource | Memory | CPU | Also |
 | --- | --- | --- | --- |
-| App | 4 GiB, no swap | 4 | 2,048 processes and threads; restarted when it exceeds the memory or writes more than 5 GiB to its own filesystem |
-| Postgres | 8 GiB | 4 | 20 connections for the `app` role (plus 10 for the `cdc` replication role), 4 `pg_cron` jobs at a time |
+| App | 4 GiB (512 MB on Free), no swap | 4 (1 on Free) | 2,048 processes and threads; restarted when it exceeds the memory or writes more than 5 GiB to its own filesystem |
+| Postgres | 8 GiB (512 MB on Free) | 4 (1 on Free) | 20 connections for the `app` role (plus 10 for the `cdc` replication role), 4 `pg_cron` jobs at a time |
 | Redis | 2 GiB | 2 | writes are rejected past 1 GB of data |
 
-They are the same for every app and database and cannot be raised. An account holds up to 20 apps across all its projects and environments (`app_limit`). Billing follows real usage, not these limits. What each one looks like when hit: [references/troubleshooting.md](references/troubleshooting.md#limits).
+Beyond choosing a plan, they cannot be raised. On Hobby and Pro an account holds up to 20 apps across all its projects and environments (`app_limit`). Billing follows real usage, not these limits. What each one looks like when hit: [references/troubleshooting.md](references/troubleshooting.md#limits).
 
 ## Tools
 
@@ -45,7 +63,7 @@ If the tools are not available at all, ask the user to install or connect them a
 | Discover | `list_projects` | Projects with their environments, resource counts and app health. |
 | | `get_project` | Every app (status, URL, source), Postgres, Redis and bucket of one environment. Start here to find names. |
 | | `get_app` | URL, source, build settings, connected resources, custom domains and the last 5 deployments. |
-| | `get_usage` | Apps live and building, objects and bytes in buckets, email recipients sent this month and the monthly limit. |
+| | `get_usage` | The account's plan, and for the project: apps live and building, objects and bytes in buckets, email recipients sent this month and the monthly limit. |
 | Deploy | `create_app` | New app from `upload` (default), `github` or `image`. For uploads it returns the upload commands. |
 | | `get_upload_url` | Fresh upload URL (15 minutes, 300 MB) and commands for an app with `source=upload`. |
 | | `deploy` | Builds and releases. Waits `wait_seconds` (0-50, default 45) and returns the status. |
@@ -57,7 +75,7 @@ If the tools are not available at all, ask the user to install or connect them a
 | Configure | `update_app` | `subdomain`, `olimpia_domain`, `source`, `repo`, `branch`, `image`, `root_dir`, `dockerfile`, `builder`, `watch_paths`, `port`, `auto_deploy`. Changing `source`, `repo` or `image` needs `confirm`. |
 | | `get_env` | Variables of an app; values that look secret are hidden unless `reveal=true`. |
 | | `set_env` | Adds, changes or removes variables (merged with the existing ones); `redeploy=true` applies them now. |
-| | `create_project` | New project with a `production` environment. |
+| | `create_project` | New project with a `production` environment. Not on Free, which holds only the project the account starts with. |
 | | `create_environment` | New environment, by default a copy of another one with empty databases and buckets. |
 | Data | `create_resource` | Postgres, Redis, bucket or email domain; `connect_to_app` also injects its variables. |
 | | `connect_resource` | Injects the connection variables of a resource into an app and redeploys it. |
@@ -81,14 +99,14 @@ If the tools are not available at all, ask the user to install or connect them a
 | | `remove_domain` | Detaches a custom domain. |
 | Observe | `get_logs` | Runtime logs of one app or the whole project, with counts by level, top patterns and recent deploys. |
 | | `get_analytics` | Visits, page views, top pages, referrers, countries, devices and Core Web Vitals, measured automatically. `period` is `day`, `week` (default) or `month`. |
-| Cost | `estimate_cost` | Approximate monthly cost from the expected average memory, CPU, Postgres disk, bucket GB and emails, and what the Hobby and Pro plans would charge. |
+| Cost | `estimate_cost` | Approximate monthly cost from the expected average memory, CPU, Postgres disk, bucket GB and emails, and what Hobby and Pro would charge. Not needed when everything fits in Free. |
 | Delete | `delete_app` | Deletes an app with its deployments and domains. Needs `confirm`. |
 | | `delete_resource` | Deletes a Postgres, Redis, bucket or email domain with its data. Needs `confirm`. |
 | | `delete_environment` | Deletes an environment that is not production with everything in it. Needs `confirm`. |
 
 Tools take names or ids. When the account has several projects and the user did not say which, call `list_projects` and ask. Errors come with the next step to take; `confirmation_required` means the user has to approve first. The server accepts 240 calls per minute per agent (`too_many_requests`) and an account can create 30 apps, databases, buckets, email domains, projects or environments per hour (`too_many_creates`): wait instead of retrying in a loop.
 
-Environments: `project="shop"` is production; `project="shop.staging"` targets the staging environment in any tool. Work in production unless the user names another environment. `create_environment(name, project?, copy?)` creates one (up to 5 per project, `environment_limit` otherwise) and by default copies every app, database and bucket of the given environment: same app sources and settings with a first deploy and their own subdomains (`web-staging.olimpia.cc`), **empty** databases and buckets with new credentials, and env vars rewritten to point to the copies. Data, custom domains and backups are not copied, and the copied apps count toward the 20 of the account. GitHub apps keep the same branch, so suggest `update_app(branch=...)` if staging should follow another one. Follow the first deploys with `get_project(project="shop.staging")`.
+Environments: `project="shop"` is production; `project="shop.staging"` targets the staging environment in any tool. Work in production unless the user names another environment. `create_environment(name, project?, copy?)` creates one (up to 5 per project, `environment_limit` otherwise) and by default copies every app, database and bucket of the given environment: same app sources and settings with a first deploy and their own subdomains (`web-staging.olimpia.cc`), **empty** databases and buckets with new credentials, and env vars rewritten to point to the copies. Data, custom domains and backups are not copied, and the copies count toward the caps of the account (on Free they don't fit: `plan_limit`). GitHub apps keep the same branch, so suggest `update_app(branch=...)` if staging should follow another one. Follow the first deploys with `get_project(project="shop.staging")`.
 
 Servers are automatic: every project runs on one (today `olimpia-bue1`, Buenos Aires) with its apps and databases together. Omit `server` on `create_project`, `create_app` and `deploy_template` unless the user asks for a specific one; it can only change while the project has no apps or databases (`server_locked` otherwise: create a new project on that server).
 
@@ -127,7 +145,7 @@ To ship new code later: `get_upload_url` → upload → `deploy(source_key)`. `d
 - **Env vars:** `set_env(app, set={...}, remove=[...], redeploy=true)`. Values are encrypted; `get_env` hides the ones that look secret unless `reveal=true`. Up to 200 variables per app, 32 KB each.
 - **Custom domain:** `add_domain(app, domain)` returns two `dns_records` for the user to create: a CNAME that routes the traffic and a TXT that proves they own the domain (nothing is routed until Olimpia sees it, and an unverified domain expires after 7 days). Then `check_domain` until `active`. Root domains need CNAME flattening or ALIAS at the DNS provider; otherwise use `www`. Up to 10 domains per app.
 - **Rollback:** `get_app` lists recent deployments; `rollback(app, deployment)` reuses that image without rebuilding. Olimpia keeps the images of the last 5 deployments (`no_image` for older ones).
-- **Cost:** `estimate_cost(memory_gb, vcpu, disk_gb, bucket_gb, emails)` with the average usage expected (an idle Node, Bun or Python app uses 0.1-0.3 GB and about 0.01 vCPU), not the limits. Builds, TLS, domains and logs are free.
+- **Cost:** `estimate_cost(memory_gb, vcpu, disk_gb, bucket_gb, emails)` with the average usage expected (an idle Node, Bun or Python app uses 0.1-0.3 GB and about 0.01 vCPU), not the limits. Builds, TLS, domains and logs are free. One small app, one Postgres and 1 GB of files fit in the Free plan for USD 0: see [Plans](#plans).
 
 ## When something fails
 

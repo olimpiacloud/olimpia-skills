@@ -22,7 +22,7 @@ Any MCP client that supports headers can skip OAuth:
 
 ## REST API
 
-Base URL `https://api.olimpia.dev`, header `Authorization: Bearer $OLIMPIA_TOKEN`, JSON bodies. Errors come as `{"error": "<code>"}`, some with a `message`. The limits of the MCP server apply here too: 20 apps per account (`app_limit`) and 30 creations per hour (`too_many_creates`).
+Base URL `https://api.olimpia.dev`, header `Authorization: Bearer $OLIMPIA_TOKEN`, JSON bodies. Errors come as `{"error": "<code>"}`, some with a `message`. The limits of the MCP server apply here too: 20 apps per account (`app_limit`), 1 project, app, Postgres and bucket on the Free plan (`plan_limit`), and 30 creations per hour (`too_many_creates`).
 
 | Action | Request |
 | --- | --- |
