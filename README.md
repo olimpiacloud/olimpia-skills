@@ -41,7 +41,7 @@ and add the MCP server to your client:
 | Cursor, VS Code, Windsurf | `{"mcpServers": {"olimpia": {"url": "https://api.olimpia.dev/mcp"}}}` |
 | claude.ai, ChatGPT | Add a custom connector with the URL `https://api.olimpia.dev/mcp` |
 
-**CI and scripts**: create a personal token in Account → Agents & tokens and send it as `Authorization: Bearer`. See [skills/olimpia/references/api.md](skills/olimpia/references/api.md).
+**CI and scripts**: create a token in Team → Agents & tokens and send it as `Authorization: Bearer`. See [skills/olimpia/references/api.md](skills/olimpia/references/api.md).
 
 ## Try it
 
@@ -70,7 +70,7 @@ skills/olimpia/
 
 ## Safety
 
-The agent acts with your account's permissions. Deleting, writing to a database, exposing a database or bucket to the internet, sending backups to an external bucket and switching an app's source require the exact resource name as confirmation. Secrets are hidden unless explicitly requested, text written by apps and builds is marked as untrusted data, and plugin connections and personal tokens expire after 90 days. You can revoke any connected agent from Account → Agents & tokens.
+The agent acts with your permissions in the team you connect it to. Deleting, writing to a database, exposing a database or bucket to the internet, sending backups to an external bucket and switching an app's source require the exact resource name as confirmation. Secrets are hidden unless explicitly requested, text written by apps and builds is marked as untrusted data, and plugin connections and personal tokens expire after 90 days. You can revoke any connected agent from Account → Agents & tokens.
 
 ## Links
 

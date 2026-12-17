@@ -2,7 +2,7 @@
 
 ## Personal tokens
 
-The user creates a token in the dashboard: Account → Agents & tokens → Create token. It starts with `olimpia_pat_`, has the same permissions as the account and expires 90 days after it is created: calls then answer `401` and the user has to create a new one and update the secret. Store it as a secret (for example `OLIMPIA_TOKEN` in CI). Tokens can only be created and revoked from the dashboard, up to 50 per account.
+The user creates a token in the dashboard: Team → Agents & tokens → Create token. It starts with `olimpia_pat_`, has the user's permissions in that team and expires 90 days after it is created: calls then answer `401` and the user has to create a new one and update the secret. Store it as a secret (for example `OLIMPIA_TOKEN` in CI). Tokens can only be created and revoked from the dashboard, up to 50 per account.
 
 ## MCP with a token
 

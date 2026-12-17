@@ -120,7 +120,7 @@ const { emailId } = await res.json();
 
 - Body: `from` (an address at the key's domain), `to`, `subject`, `html` and/or `text`, optional `cc`, `bcc`, `replyTo`, `headers`, `attachments` (`[{ filename, content: base64 }]`). Unknown fields are rejected, and `headers` only takes `List-*` (such as `List-Unsubscribe`), `References`, `In-Reply-To` and `X-*`.
 - 1 to 50 recipients per email (to + cc + bcc). `POST /v1/emails/batch` takes an array of up to 100 emails. `GET /v1/emails/<emailId>` returns its delivery events.
-- 3,000 recipients per account per month, counting to + cc + bcc (`429` beyond that; rejected sends do not count).
+- 3,000 recipients per team per month, counting to + cc + bcc (`429` beyond that; rejected sends do not count).
 - Errors are `{ "error": { "code", "message" } }`: `401` bad key, `403` wrong sender domain, unverified or suspended domain, `400` invalid body or header, `429` monthly limit, `502` email service unavailable (retry later).
 - A domain is suspended automatically when, with 50+ emails in the last 7 days, bounces exceed 10 % or complaints 0.3 %; only Olimpia support reactivates it. Send only to addresses that signed up, and do not retry addresses that bounced.
 - `get_usage` reports the recipients sent this month and the limit. Never print `EMAIL_API_KEY`; it is a secret.
