@@ -21,6 +21,8 @@ The process must:
 - write logs to stdout/stderr (they show up in `get_logs`);
 - not rely on local disk for data: the filesystem is reset on every deploy, and an app that writes more than 5 GiB to it is restarted with a clean one. Use Postgres, Redis or a bucket.
 
+Requests come through Olimpia's proxy, which terminates HTTPS and writes the visitor's address, a single one, in `X-Forwarded-For` and `X-Real-Ip`; whatever the client sends in those headers is dropped. Use them for rate limits and logs, with one trusted proxy (`app.set('trust proxy', 1)` in Express). The address of the socket is the proxy's.
+
 Each app is one container with up to 4 GiB of memory (no swap), 4 CPUs and 2,048 processes and threads, restarted automatically when it exits. Size worker counts and heaps for that: a process that goes over the memory is killed. A deploy starts the new version, waits until it stays up and only then stops the old one, so both run for a moment; if the new one crashes, the deploy fails with `release_failed` and the old one keeps serving.
 
 ## Per stack
