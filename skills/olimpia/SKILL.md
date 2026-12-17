@@ -25,11 +25,13 @@ Names are 3-63 characters: lowercase letters, digits and hyphens.
 | Buckets | 1, up to 1 GB | 10, no storage cap |
 | Redis, email domains | none | 10 each |
 
-Every new account starts on Free: no card, no expiry, never billed. Hobby includes USD 5 of usage a month and Pro USD 20; usage above that is paid. An account with usage credits has the caps of Hobby and Pro.
+Everyone starts on Free: no card, no expiry, never billed. Hobby includes USD 5 of usage a month and Pro USD 20; usage above that is paid. Usage credit gives the caps of Hobby and Pro while it lasts.
+
+The plan belongs to a person and covers every team they pay for, on one invoice. Each team is paid by one of its owners, and the caps above add up across all the teams of that person.
 
 - `get_usage` returns the plan in `account.plan` (`free`, `credits`, `hobby`, `pro` or `exempt`) and, on Free, its caps in `account.limits`. Check it before creating several resources.
-- On Free, use the project the account already has (`list_projects`): `create_project` and a second app, Postgres or bucket answer `plan_limit`. So does `create_environment` with copies, and any template or app that needs Redis or email. Apps, databases and buckets count together across all the Free teams of the same owner.
-- On `plan_limit`, stop and tell the user what doesn't fit. They can reuse or delete something, or choose a plan in the console under Billing. Only the user can subscribe: never delete a resource on your own to make room.
+- On Free, use the project the team already has (`list_projects`): `create_project` and a second app, Postgres or bucket answer `plan_limit`. So does `create_environment` with copies, and any template or app that needs Redis or email. This agent is connected to one team: if it looks empty and still answers `plan_limit`, the app or database is in another team of the person who pays.
+- On `plan_limit`, stop and tell the user what doesn't fit. They can reuse or delete something, or choose a plan in the console under Account → Plan and billing, which only the person who pays for the team can do. A gift code is redeemed by opening its link, `https://olimpia.dev/c/<CODE>`. Never delete a resource on your own to make room.
 - Fit the app in 512 MB on Free: one worker process, a capped heap (`NODE_OPTIONS=--max-old-space-size=384`), small connection pools, and no Redis (keep sessions, cache and queues in Postgres).
 - After the user chooses a plan, the running app and database grow to its limits within a minute, without a restart or a deploy.
 
@@ -41,7 +43,7 @@ Every new account starts on Free: no card, no expiry, never billed. Hobby includ
 | Postgres | 8 GiB (512 MB on Free) | 4 (1 on Free) | 20 connections for the `app` role (plus 10 for the `cdc` replication role), 4 `pg_cron` jobs at a time |
 | Redis | 2 GiB | 2 | writes are rejected past 1 GB of data |
 
-Beyond choosing a plan, they cannot be raised. On Hobby and Pro an account holds up to 20 apps across all its projects and environments (`app_limit`). Billing follows real usage, not these limits. What each one looks like when hit: [references/troubleshooting.md](references/troubleshooting.md#limits).
+Beyond choosing a plan, they cannot be raised. On Hobby and Pro the teams of the person who pays hold up to 20 apps in total, counting every project and environment (`app_limit`). Billing follows real usage, not these limits. What each one looks like when hit: [references/troubleshooting.md](references/troubleshooting.md#limits).
 
 ## Tools
 
@@ -63,7 +65,7 @@ If the tools are not available at all, ask the user to install or connect them a
 | Discover | `list_projects` | Projects with their environments, resource counts and app health. |
 | | `get_project` | Every app (status, URL, source), Postgres, Redis and bucket of one environment. Start here to find names. |
 | | `get_app` | URL, source, build settings, connected resources, custom domains and the last 5 deployments. |
-| | `get_usage` | The account's plan, and for the project: apps live and building, objects and bytes in buckets, email recipients sent this month and the monthly limit. |
+| | `get_usage` | The plan that covers the team, and for the project: apps live and building, objects and bytes in buckets, email recipients sent this month and the monthly limit. |
 | Deploy | `create_app` | New app from `upload` (default), `github` or `image`. For uploads it returns the upload commands. |
 | | `get_upload_url` | Fresh upload URL (15 minutes, 300 MB) and commands for an app with `source=upload`. |
 | | `deploy` | Builds and releases. Waits `wait_seconds` (0-50, default 45) and returns the status. |
@@ -75,7 +77,7 @@ If the tools are not available at all, ask the user to install or connect them a
 | Configure | `update_app` | `subdomain`, `olimpia_domain`, `source`, `repo`, `branch`, `image`, `root_dir`, `dockerfile`, `builder`, `watch_paths`, `port`, `auto_deploy`. Changing `source`, `repo` or `image` needs `confirm`. |
 | | `get_env` | Variables of an app; values that look secret are hidden unless `reveal=true`. |
 | | `set_env` | Adds, changes or removes variables (merged with the existing ones); `redeploy=true` applies them now. |
-| | `create_project` | New project with a `production` environment. Not on Free, which holds only the project the account starts with. |
+| | `create_project` | New project with a `production` environment. Not on Free, which holds only the project the team starts with. |
 | | `create_environment` | New environment, by default a copy of another one with empty databases and buckets. |
 | Data | `create_resource` | Postgres, Redis, bucket or email domain; `connect_to_app` also injects its variables. |
 | | `connect_resource` | Injects the connection variables of a resource into an app and redeploys it. |

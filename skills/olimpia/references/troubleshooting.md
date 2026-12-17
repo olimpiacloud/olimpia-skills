@@ -75,9 +75,9 @@ Every app and database runs with fixed limits: the ones below on Hobby and Pro; 
 
 | Error | What to do |
 | --- | --- |
-| `plan_limit` | The Free plan holds 1 project, 1 app, 1 Postgres and 1 bucket, without Redis or email domains, counted across all the Free teams of the owner. Reuse what exists, or ask the user to delete something or to choose Hobby or Pro in the console, under Billing. Do not retry until then. |
+| `plan_limit` | The Free plan holds 1 project, 1 app, 1 Postgres and 1 bucket, without Redis or email domains, counted across every team of the person who pays, so it can be taken by a team this agent does not see. Reuse what exists, or ask the user to delete something or to choose Hobby or Pro in the console, under Account → Plan and billing (only the person who pays can). Do not retry until then. |
 | `bucket_full` | The bucket is over the 1 GB of the Free plan. See "Limits". |
-| `app_limit` | The account already has 20 apps (copies made by `create_environment` count). Ask the user which one to delete. |
+| `app_limit` | There are already 20 apps across the teams of the person who pays (copies made by `create_environment` count). Ask the user which one to delete. |
 | `environment_limit` | The project already has 5 environments. |
 | `too_many_creates` | More than 30 apps, databases, buckets, email domains, projects or environments were created in the last hour. Wait; do not retry in a loop. |
 | `too_many_requests` | Rate limited: 240 tool calls per minute per agent (wait a minute), `run_backup` once every 10 minutes per database. |
