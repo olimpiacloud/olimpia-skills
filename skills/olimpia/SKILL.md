@@ -26,7 +26,7 @@ Names are 3-63 characters: lowercase letters, digits and hyphens.
 | Redis | 1 | 10 |
 | Email domains | none | 10 |
 
-Every new account gets a trial: USD 5 of usage credit for 30 days, once, with no card. There is no free plan. Hobby includes USD 5 of usage a month and Pro USD 20; usage above that is paid. Credit from a gift code gives the caps of Hobby and Pro while it lasts.
+Every new account gets a trial: USD 5 of usage credit, once, with no card and no expiry. There is no free plan. Hobby includes USD 5 of usage a month and Pro USD 20; usage above that is paid. Credit from a gift code gives the caps of Hobby and Pro while it lasts.
 
 When the credit or the plan ends, nothing new can be created (`trial_ended`). 7 days later the apps are paused and Postgres and buckets become read-only; 30 days after the pause the data is deleted, with emails before each step. Choosing a plan before that brings everything back.
 
@@ -150,7 +150,7 @@ To ship new code later: `get_upload_url` → upload → `deploy(source_key)`. `d
 - **Env vars:** `set_env(app, set={...}, remove=[...], redeploy=true)`. Values are encrypted; `get_env` hides the ones that look secret unless `reveal=true`. Up to 200 variables per app, 32 KB each.
 - **Custom domain:** `add_domain(app, domain)` returns two `dns_records` for the user to create: a CNAME that routes the traffic and a TXT that proves they own the domain (nothing is routed until Olimpia sees it, and an unverified domain expires after 7 days). Then `check_domain` until `active`. Root domains need CNAME flattening or ALIAS at the DNS provider; otherwise use `www`. Up to 10 domains per app.
 - **Rollback:** `get_app` lists recent deployments; `rollback(app, deployment)` reuses that image without rebuilding. Olimpia keeps the images of the last 5 deployments (`no_image` for older ones).
-- **Cost:** `estimate_cost(memory_gb, vcpu, disk_gb, bucket_gb, emails, egress_gb)` with the average usage expected (an idle Node, Bun or Python app uses 0.1-0.3 GB and about 0.01 vCPU), not the limits. Builds, TLS, domains and logs are free. Egress costs USD 0.05 per GB from February 1, 2027, except what the CDN serves. One small app and one Postgres fit in the USD 5 of the trial for its 30 days: see [Plans](#plans).
+- **Cost:** `estimate_cost(memory_gb, vcpu, disk_gb, bucket_gb, emails, egress_gb)` with the average usage expected (an idle Node, Bun or Python app uses 0.1-0.3 GB and about 0.01 vCPU), not the limits. Builds, TLS, domains and logs are free. Egress costs USD 0.05 per GB from February 1, 2027, except what the CDN serves. One small app and one Postgres can start on the USD 5 of the trial: see [Plans](#plans).
 
 ## When something fails
 
