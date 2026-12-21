@@ -78,6 +78,7 @@ Every app and database runs with fixed limits: the ones below on Hobby and Pro; 
 | `plan_limit` | The trial holds 1 project, 3 apps, 1 Postgres, 1 Redis and 1 bucket, without email domains, counted across every team of the person who pays, so it can be taken by a team this agent does not see. Reuse what exists, or ask the user to delete something or to choose Hobby or Pro in the console, under Account → Plan and billing (only the person who pays can). Do not retry until then. |
 | `bucket_full` | The bucket is over the 1 GB of the trial, or the account that pays has no credit or plan left. See "Limits". |
 | `trial_ended` | The person who pays has no credit and no plan: nothing can be created, and 7 days after it ended the apps are paused. Ask the user to choose Hobby or Pro in the console, under Account → Plan and billing. |
+| `payment_overdue` | The last payment of the person who pays failed more than 7 days ago: the apps are paused and nothing can be deployed. Databases and buckets keep running. Ask the user to pay or change the card in the console, under Account → Plan and billing. |
 | `app_limit` | There are already 20 apps across the teams of the person who pays (copies made by `create_environment` count). Ask the user which one to delete. |
 | `environment_limit` | The project already has 5 environments. |
 | `too_many_creates` | More than 30 apps, databases, buckets, email domains, projects or environments were created in the last hour. Wait; do not retry in a loop. |
