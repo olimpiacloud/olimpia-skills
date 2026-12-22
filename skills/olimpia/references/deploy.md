@@ -56,7 +56,7 @@ Set `dockerfile` to its path relative to `root_dir` (for example `Dockerfile` or
 `builder` on `create_app` and `update_app` picks who builds the image:
 
 - `default`: the Dockerfile when `dockerfile` is set, otherwise Railpack.
-- `acropolis`: Acropolis, Olimpia's own builder, detects the stack and **ignores the Dockerfile**. Builds are usually several times faster and images smaller; if it cannot build the app, the same build falls back to the default builder. Pushes to GitHub only redeploy the app when they touch files its image depends on.
+- `layerpack`: Layerpack, Olimpia's own builder (called Acropolis before; `acropolis` still works), detects the stack and **ignores the Dockerfile**. Builds are usually several times faster and images smaller; if it cannot build the app, the same build falls back to the default builder. Pushes to GitHub only redeploy the app when they touch files its image depends on.
 
 Leave the default unless the user asks for faster builds, and not for apps whose Dockerfile does things detection cannot see (system packages, a custom entrypoint, migrations at start). `update_app(watch_paths=[...])` (paths from the repository root) limits which pushes redeploy an app with any builder; an empty list goes back to every push.
 
