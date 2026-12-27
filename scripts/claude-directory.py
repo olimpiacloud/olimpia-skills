@@ -14,6 +14,7 @@ shutil.copy(root / "LICENSE", out / "LICENSE")
 
 manifest = json.loads((root / ".claude-plugin" / "plugin.json").read_text())
 manifest["icon"] = "./.claude-plugin/icon.png"
+manifest["supportUrl"] = "https://docs.olimpia.dev/en"
 (out / ".claude-plugin" / "plugin.json").write_text(json.dumps(manifest, indent=2) + "\n")
 server = {"mcpServers": {"olimpia": {"type": "http", "url": "https://api.olimpia.dev/mcp"}}}
 (out / ".mcp.json").write_text(json.dumps(server, indent=2) + "\n")
@@ -60,6 +61,14 @@ The plugin has the Olimpia MCP server (`https://api.olimpia.dev/mcp`, sign-in wi
 ## Safety
 
 Reading and changing data are separate tools. Deleting, writing to a database, exposing a resource to the internet and sending backups to an external bucket require the exact resource name as confirmation. The connection can be revoked at any time from Account → Agents & tokens.
+
+## Data
+
+- The MCP server at `api.olimpia.dev` receives the operations and their parameters, runs them on the user's team and records the activity for one year. It does not receive the conversation.
+- To deploy a local folder, the upload command sends the code to Olimpia's object storage (`t3.storage.dev`) with a signed URL that expires in 15 minutes.
+- What the user creates (apps, databases, files) is stored until they delete it.
+
+## Links
 
 - Documentation: https://docs.olimpia.dev/en/agentes
 - Privacy: https://olimpia.dev/en/privacy

@@ -20,5 +20,6 @@
     "s3",
     "mcp"
   ],
-  "icon": "./.claude-plugin/icon.png"
+  "icon": "./.claude-plugin/icon.png",
+  "supportUrl": "https://docs.olimpia.dev/en"
 }
