@@ -60,6 +60,7 @@ and add the MCP server to your client:
 .claude-plugin/        plugin and marketplace manifests
 gemini-extension.json   Gemini CLI extension manifest
 .mcp.json              the remote Olimpia MCP server, authenticated by scripts/headers.sh
+claude/                the version of the Claude directory, written by scripts/claude-directory.py
 scripts/headers.sh     creates this agent's credential (never shown) and sends it to Olimpia
 skills/olimpia/
   SKILL.md             resource model, tools by intent, workflows and rules
