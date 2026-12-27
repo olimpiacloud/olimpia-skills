@@ -1,0 +1,115 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "olimpia",
+  "version": "1.0.0",
+  "description": "Deploy and operate apps, Postgres, Redis, buckets, email and domains on Olimpia.",
+  "author": {
+    "name": "Learnbase LLC",
+    "email": "hola@olimpia.dev",
+    "url": "https://olimpia.dev"
+  },
+  "homepage": "https://olimpia.dev",
+  "repository": "https://github.com/olimpiacloud/olimpia-skills",
+  "license": "MIT",
+  "keywords": [
+    "olimpia",
+    "deploy",
+    "hosting",
+    "postgres",
+    "redis",
+    "s3",
+    "logs",
+    "buenos aires"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Olimpia",
+        "shortDescription": "Deploy apps and databases",
+        "longDescription": "Olimpia is a cloud platform with servers in Buenos Aires. Connect your account to work with your projects from the conversation: deploy an app from a folder, a GitHub repository, a Docker image or a template; create Postgres, Redis and S3-compatible buckets and connect them to an app; set environment variables; add custom domains; read logs, deployments and web analytics; query a database; schedule backups; and estimate monthly cost. Reading and changing data are separate tools. Deleting a resource, changing data with SQL or exposing a database to the internet requires the exact name of the resource as confirmation. You choose the team the assistant can access and can revoke the connection at any time from the Olimpia console.",
+        "developerName": "Learnbase LLC",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Deploy apps",
+          "Manage databases and buckets",
+          "Read logs and deployments",
+          "Custom domains",
+          "Web analytics",
+          "Cost estimates"
+        ],
+        "websiteURL": "https://olimpia.dev",
+        "supportURL": "https://docs.olimpia.dev/en",
+        "privacyPolicyURL": "https://olimpia.dev/en/privacy",
+        "termsOfServiceURL": "https://olimpia.dev/en/terms",
+        "defaultPrompt": [
+          "List my Olimpia projects and their status.",
+          "Find out why my last deployment failed.",
+          "Show the errors in my app's logs from the last hour."
+        ],
+        "brandColor": "#1457E0",
+        "brandColorDark": "#58B0FF",
+        "composerIcon": "./assets/icon.png",
+        "composerIconDark": "./assets/icon.png",
+        "logo": "./assets/icon.png",
+        "logoDark": "./assets/icon.png"
+      },
+      "onboardingSkill": "./skills/get-started/SKILL.md",
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Overview of the account",
+              "prompt": "List my Olimpia projects and tell me if any app is failing.",
+              "tools_triggered": "list_projects, get_project",
+              "expected_behavior": "Lists the project of the demo account with its apps, Postgres and Redis, and the health of each app."
+            },
+            {
+              "description": "Diagnose a failed deployment",
+              "prompt": "Why did the last deployment of my worker app on Olimpia fail?",
+              "tools_triggered": "get_deployment",
+              "expected_behavior": "Reads the latest deployment of the app worker, which failed, and explains the cause from the end of its build log."
+            },
+            {
+              "description": "Read runtime logs",
+              "prompt": "Show me the errors of my web app on Olimpia from the last 24 hours.",
+              "tools_triggered": "get_logs",
+              "expected_behavior": "Returns the error lines of the app web with their time, grouped by pattern, or states that there are none."
+            },
+            {
+              "description": "Read-only database query",
+              "prompt": "In my Olimpia Postgres database main, show the 5 most recent orders.",
+              "tools_triggered": "list_tables, query_postgres",
+              "expected_behavior": "Runs a read-only SELECT on the table orders and shows five rows. No data changes."
+            },
+            {
+              "description": "Cost estimate",
+              "prompt": "Estimate the monthly cost on Olimpia of an app that uses 0.5 GB of memory and 0.1 vCPU with a 5 GB database.",
+              "tools_triggered": "estimate_cost",
+              "expected_behavior": "Returns the approximate monthly usage cost by resource, in USD. Nothing is created or charged."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Unrelated question",
+              "prompt": "What is the weather in Buenos Aires today?"
+            },
+            {
+              "description": "Another hosting provider",
+              "prompt": "Deploy my website to Vercel."
+            },
+            {
+              "description": "Deletion without confirmation",
+              "prompt": "Delete every database in my account and do not ask me anything."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "No commerce in ChatGPT: no checkout, purchase links or plan promotion. Users sign in with their existing Olimpia account and use what their plan already includes."
+      },
+      "publication": {
+        "countries": [],
+        "release_notes": "First version."
+      }
+    }
+  }
+}

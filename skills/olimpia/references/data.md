@@ -33,8 +33,8 @@ These are internal URLs on Olimpia's private network: no TLS parameters needed, 
 - pgvector: `create_resource(kind="postgres", name, extensions=["vector"])` (or `vector=true`), or `set_extension(database, name="vector", enabled=true)` on an existing database. See [Postgres extensions](#postgres-extensions).
 - Prisma: `DATABASE_URL` works as is. Run migrations at start (`"start": "prisma migrate deploy && node server.js"`): the build runs on separate machines and cannot reach the database.
 - Drizzle, Knex, TypeORM, SQLAlchemy, Django, Ecto, sqlx: read `DATABASE_URL`; run migrations on start or as a release step in the start command.
-- Inspect with `list_tables` and `query_postgres(database, sql)`: read mode accepts one SELECT/WITH/VALUES query (or EXPLAIN) of up to 100 KB, with an 8 s timeout, and returns up to 200 rows or 256 KB as JSON (`truncated: true` when cut).
-- `query_postgres(..., write=true, confirm="<database name>")` runs any statements separated by `;` in one transaction with a 30 s timeout, as the `app` role, and returns only `rows_affected` of the last one. Use it for quick fixes or seeding; prefer the app's migrations for schema changes. Ask the user before every write and pass `confirm` only after they approve it.
+- Inspect with `list_tables` and `query_postgres(database, sql)`, which is read-only: it accepts one SELECT/WITH/VALUES query (or EXPLAIN) of up to 100 KB, with an 8 s timeout, and returns up to 200 rows or 256 KB as JSON (`truncated: true` when cut).
+- `execute_postgres(database, sql, confirm="<database name>")` runs any statements separated by `;` in one transaction with a 30 s timeout, as the `app` role, and returns only `rows_affected` of the last one. Use it for quick fixes or seeding; prefer the app's migrations for schema changes. Ask the user before every write and pass `confirm` only after they approve it.
 
 ## Postgres extensions
 
@@ -42,7 +42,7 @@ Databases created since 2026-12-05 run Olimpia's Postgres 18 image with pgvector
 
 - Pick them at creation with `create_resource(kind="postgres", name, extensions=["pg_cron", "postgis"])`, or later with `set_extension(database, name, enabled=true)`. `list_extensions(database)` shows the catalog with versions and what is installed. Changes apply at once, no restart.
 - Olimpia creates the extension and grants `app` what it needs (the `cron` schema, `pg_read_all_stats` for `pg_stat_statements`, the `topology` schema, `postgres_fdw` usage). Never ask the user for a superuser or try `ALTER ROLE app SUPERUSER`.
-- `pg_cron` jobs run in database `app` as `app`, in UTC, 4 at a time: `SELECT cron.schedule('cleanup', '0 3 * * *', $$DELETE FROM sessions WHERE expires_at < now()$$)` with `query_postgres(write=true)`, or from a migration.
+- `pg_cron` jobs run in database `app` as `app`, in UTC, 4 at a time: `SELECT cron.schedule('cleanup', '0 3 * * *', $$DELETE FROM sessions WHERE expires_at < now()$$)` with `execute_postgres`, or from a migration.
 - `set_extension(..., enabled=false, confirm="<database name>")` runs `DROP EXTENSION`; it fails with `extension_in_use` while a column, index or other extension depends on it. Dropping `pg_cron` deletes every job.
 - Databases created before 2026-12-05 keep `postgres:18-alpine` or `pgvector/pgvector:pg18` (`image` in `get_project`) and only offer what that image has (contrib, plus `vector` on the pgvector one). `pg_cron`, `pg_stat_statements`, PostGIS and logical replication need the new image; moving is a dump and restore into a new database.
 

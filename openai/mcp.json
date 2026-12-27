@@ -1,0 +1,25 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "olimpia": {
+      "type": "streamable-http",
+      "url": "https://api.olimpia.dev/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://olimpia.dev/oauth/authorize",
+            "tokenUrl": "https://api.olimpia.dev/oauth/token",
+            "resource": "https://api.olimpia.dev/mcp",
+            "defaultScopes": [
+              "olimpia"
+            ],
+            "client": {
+              "mode": "cimd"
+            }
+          }
+        }
+      }
+    }
+  }
+}

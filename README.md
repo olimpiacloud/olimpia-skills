@@ -39,6 +39,7 @@ and add the MCP server to your client:
 | Claude Code (without the plugin) | `claude mcp add --transport http olimpia https://api.olimpia.dev/mcp`; on a remote machine `claude mcp login olimpia --no-browser` |
 | Codex | `codex mcp add olimpia --url https://api.olimpia.dev/mcp` |
 | Cursor, VS Code, Windsurf | `{"mcpServers": {"olimpia": {"url": "https://api.olimpia.dev/mcp"}}}` |
+| Gemini CLI (skill and MCP server) | `gemini extensions install https://github.com/olimpiacloud/olimpia-skills` |
 | claude.ai, ChatGPT | Add a custom connector with the URL `https://api.olimpia.dev/mcp` |
 
 **CI and scripts**: create a token in Team → Agents & tokens and send it as `Authorization: Bearer`. See [skills/olimpia/references/api.md](skills/olimpia/references/api.md).
@@ -57,6 +58,7 @@ and add the MCP server to your client:
 
 ```
 .claude-plugin/        plugin and marketplace manifests
+gemini-extension.json   Gemini CLI extension manifest
 .mcp.json              the remote Olimpia MCP server, authenticated by scripts/headers.sh
 scripts/headers.sh     creates this agent's credential (never shown) and sends it to Olimpia
 skills/olimpia/
@@ -76,6 +78,8 @@ The agent acts with your permissions in the team you connect it to. Deleting, wr
 
 - Website: https://olimpia.dev
 - For LLMs: https://olimpia.dev/llms.txt
+- Privacy: https://olimpia.dev/en/privacy
+- Terms: https://olimpia.dev/en/terms
 - Contact: hola@olimpia.dev
 
 ## License
