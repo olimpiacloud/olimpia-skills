@@ -29,7 +29,7 @@ These are internal URLs on Olimpia's private network: no TLS parameters needed, 
 ## Postgres
 
 - Version 18. User `app` owns the database `app` and is not a superuser (no `ALTER SYSTEM`, no extensions outside the catalog). Nothing on Olimpia needs a superuser: extensions, `pg_cron` and publications are created through the tools below. `app` can still run `CREATE EXTENSION` itself for trusted contrib ones (`pgcrypto`, `citext`, `pg_trgm`, `unaccent`, `hstore`, `uuid-ossp`).
-- Limits: 8 GiB of memory and 4 CPUs (512 MB and 1 CPU on the trial), and 20 connections for `app`. During a deploy the old and the new version of an app are connected at the same time, so keep each app's pool at 10 or less, and lower when several apps share the database (`too many connections for role "app"` otherwise).
+- Starting capacity: 8 GiB of memory and 4 CPUs (512 MB and 1 CPU on the trial), and 20 connections for `app`; outside the trial it is increased on request at hola@olimpia.dev. During a deploy the old and the new version of an app are connected at the same time, so keep each app's pool at 10 or less, and lower when several apps share the database (`too many connections for role "app"` otherwise).
 - pgvector: `create_resource(kind="postgres", name, extensions=["vector"])` (or `vector=true`), or `set_extension(database, name="vector", enabled=true)` on an existing database. See [Postgres extensions](#postgres-extensions).
 - Prisma: `DATABASE_URL` works as is. Run migrations at start (`"start": "prisma migrate deploy && node server.js"`): the build runs on separate machines and cannot reach the database.
 - Drizzle, Knex, TypeORM, SQLAlchemy, Django, Ecto, sqlx: read `DATABASE_URL`; run migrations on start or as a release step in the start command.

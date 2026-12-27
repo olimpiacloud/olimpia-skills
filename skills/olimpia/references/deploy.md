@@ -23,7 +23,7 @@ The process must:
 
 Requests come through Olimpia's proxy, which terminates HTTPS and writes the visitor's address, a single one, in `X-Forwarded-For` and `X-Real-Ip`; whatever the client sends in those headers is dropped. Use them for rate limits and logs, with one trusted proxy (`app.set('trust proxy', 1)` in Express). The address of the socket is the proxy's.
 
-Each app is one container with up to 4 GiB of memory (no swap), 4 CPUs and 2,048 processes and threads, restarted automatically when it exits. Size worker counts and heaps for that: a process that goes over the memory is killed. A deploy starts the new version, waits until it stays up and only then stops the old one, so both run for a moment; if the new one crashes, the deploy fails with `release_failed` and the old one keeps serving.
+Each app is one container that starts with 4 GiB of memory (no swap), 4 CPUs and 2,048 processes and threads, restarted automatically when it exits. Size worker counts and heaps for that: a process that goes over the memory is killed. Outside the trial, more is assigned on request at hola@olimpia.dev. A deploy starts the new version, waits until it stays up and only then stops the old one, so both run for a moment; if the new one crashes, the deploy fails with `release_failed` and the old one keeps serving.
 
 ## Per stack
 

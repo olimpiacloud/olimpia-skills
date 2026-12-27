@@ -79,8 +79,8 @@ Every app and database runs with fixed limits: the ones below; on the trial, 512
 | `bucket_full` | The bucket is over the 1 GB of the trial, or the account that pays has no credit or plan left. See "Limits". |
 | `trial_ended` | The person who pays has no credit and no plan: nothing can be created, and 7 days after it ended the apps are paused. Tell the user that the plan is managed in the console by the person who pays for the team. |
 | `payment_overdue` | The last payment of the person who pays failed more than 7 days ago: the apps are paused and nothing can be deployed. Databases and buckets keep running. Ask the user to pay or change the card in the console, under Account → Plan and billing. |
-| `app_limit` | There are already 20 apps across the teams of the person who pays (copies made by `create_environment` count). Ask the user which one to delete. |
-| `environment_limit` | The project already has 5 environments. |
+| `app_limit` | There are already 20 apps across the teams of the person who pays (copies made by `create_environment` count), the capacity assigned to the account. It is increased on request at hola@olimpia.dev; tell the user, who can also choose one to delete. |
+| `environment_limit` | The project already has 5 environments, its assigned capacity. It is increased on request at hola@olimpia.dev. |
 | `too_many_creates` | More than 30 apps, databases, buckets, email domains, projects or environments were created in the last hour. Wait; do not retry in a loop. |
 | `too_many_requests` | Rate limited: 240 tool calls per minute per agent (wait a minute), `run_backup` once every 10 minutes per database. |
 | `network_pending`, `server_unavailable`, `database_unreachable` | The platform or the database is still getting ready. Retry in a minute. |

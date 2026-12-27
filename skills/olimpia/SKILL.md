@@ -11,13 +11,13 @@ Olimpia is a cloud platform. Everything lives in **projects**:
 - **Deployment**: one build and release of an app: `queued → building → deploying → active`, or `failed` / `canceled`. `superseded` is an older active one.
 - **Postgres** (18), **Redis** (8) and **buckets** (S3-compatible). Apps reach them through internal URLs.
 - **Email domain**: a domain the user owns (`mail.example.com`), verified with DNS records, that apps send transactional email from through the Olimpia API.
-- **Environment**: every project starts with `production` and can have up to 4 more (`staging`, `preview`...), each with its own apps, databases and buckets.
+- **Environment**: every project starts with `production` and can have others (`staging`, `preview`...), each with its own apps, databases and buckets.
 
 Names are 3-63 characters: lowercase letters, digits and hyphens.
 
 ## Plans
 
-| | Trial | Other plans |
+| | Trial | Other plans: starting capacity, increased on request |
 | --- | --- | --- |
 | Projects | 1 | 20 |
 | Apps | 3 (512 MB, 1 vCPU each) | 20 (4 GiB, 4 vCPU) |
@@ -25,6 +25,8 @@ Names are 3-63 characters: lowercase letters, digits and hyphens.
 | Buckets | 1, up to 1 GB | 10, no storage cap |
 | Redis | 1 | 10 |
 | Email domains | none | 10 |
+
+Only the trial has fixed caps. On the other plans the numbers are where an account starts: when the user needs more, they write to hola@olimpia.dev and it is increased. Say so instead of proposing to delete something.
 
 When the credit or the plan ends, nothing new can be created (`trial_ended`). 7 days later the apps are paused and Postgres and buckets become read-only; 30 days after the pause the data is deleted, with emails before each step. With an active plan before that, everything comes back.
 
@@ -34,6 +36,7 @@ The plan belongs to a person and covers every team they pay for, on one invoice.
 - On the trial, use the project the team already has (`list_projects`): `create_project`, a fourth app and a second Postgres, Redis or bucket answer `plan_limit`. So does `create_environment` with copies, and anything that needs email. This agent is connected to one team: if it looks empty and still answers `plan_limit`, the app or database is in another team of the person who pays.
 - On `plan_limit` or `trial_ended`, stop and tell the user what is not included in the current plan or that the credit ended. They can reuse or delete something; the plan is managed in the console by the person who pays for the team. Never recommend a purchase, and never delete a resource on your own to make room.
 - Fit each app in 512 MB on the trial: one worker process, a capped heap (`NODE_OPTIONS=--max-old-space-size=384`) and small connection pools.
+- **SLA**: the Pro plan includes 99.9% availability per calendar month for each project in production, with a credit if it is not met. Conditions: https://olimpia.dev/en/terms
 - When the plan changes, the running app and database grow to its limits within a minute, without a restart or a deploy.
 
 ## Limits
@@ -44,7 +47,7 @@ The plan belongs to a person and covers every team they pay for, on one invoice.
 | Postgres | 8 GiB (512 MB on the trial) | 4 (1 on the trial) | 20 connections for the `app` role (plus 10 for the `cdc` replication role), 4 `pg_cron` jobs at a time |
 | Redis | 2 GiB | 2 | writes are rejected past 1 GB of data |
 
-They depend on the plan and cannot be raised one by one. Outside the trial, the teams of the person who pays hold up to 20 apps in total, counting every project and environment (`app_limit`). Billing follows real usage, not these limits. What each one looks like when hit: [references/troubleshooting.md](references/troubleshooting.md#limits).
+Size processes, heaps and pools for these values. Outside the trial they are the starting capacity and are increased on request at hola@olimpia.dev, like the 20 apps an account starts with across the teams of the person who pays, counting every project and environment (`app_limit`). Billing follows real usage, not these limits. What each one looks like when hit: [references/troubleshooting.md](references/troubleshooting.md#limits).
 
 ## Tools
 
@@ -110,7 +113,7 @@ If the tools are not available at all, ask the user to install or connect them a
 
 Tools take names or ids. When the team has several projects and the user did not say which, call `list_projects` and ask. Errors come with the next step to take; `confirmation_required` means the user has to approve first. The server accepts 240 calls per minute per agent (`too_many_requests`) and an account can create 30 apps, databases, buckets, email domains, projects or environments per hour (`too_many_creates`): wait instead of retrying in a loop.
 
-Environments: `project="shop"` is production; `project="shop.staging"` targets the staging environment in any tool. Work in production unless the user names another environment. `create_environment(name, project?, copy?)` creates one (up to 5 per project, `environment_limit` otherwise) and by default copies every app, database and bucket of the given environment: same app sources and settings with a first deploy and their own subdomains (`web-staging.olimpia.cc`), **empty** databases and buckets with new credentials, and env vars rewritten to point to the copies. Data, custom domains and backups are not copied, and the copies count toward the caps of the account ((on the trial they don't fit: `plan_limit`): `plan_limit`). GitHub apps keep the same branch, so suggest `update_app(branch=...)` if staging should follow another one. Follow the first deploys with `get_project(project="shop.staging")`.
+Environments: `project="shop"` is production; `project="shop.staging"` targets the staging environment in any tool. Work in production unless the user names another environment. `create_environment(name, project?, copy?)` creates one (a project starts with room for 5, `environment_limit` past it) and by default copies every app, database and bucket of the given environment: same app sources and settings with a first deploy and their own subdomains (`web-staging.olimpia.cc`), **empty** databases and buckets with new credentials, and env vars rewritten to point to the copies. Data, custom domains and backups are not copied, and the copies count toward the caps of the account ((on the trial they don't fit: `plan_limit`): `plan_limit`). GitHub apps keep the same branch, so suggest `update_app(branch=...)` if staging should follow another one. Follow the first deploys with `get_project(project="shop.staging")`.
 
 Servers are automatic: every project runs on one (in Buenos Aires) with its apps and databases together. Omit `server` on `create_project`, `create_app` and `deploy_template` unless the user asks for a specific one; it can only change while the project has no apps or databases (`server_locked` otherwise: create a new project on that server).
 
