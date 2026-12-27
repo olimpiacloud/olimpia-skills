@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "olimpia",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Deploy and operate apps, Postgres, Redis, buckets, email and domains on Olimpia.",
   "author": {
     "name": "Learnbase LLC",
@@ -26,7 +26,7 @@
       "interface": {
         "displayName": "Olimpia",
         "shortDescription": "Deploy apps and databases",
-        "longDescription": "Olimpia is a cloud platform with servers in Buenos Aires. Connect your account to work with your projects from the conversation: deploy an app from a folder, a GitHub repository, a Docker image or a template; create Postgres, Redis and S3-compatible buckets and connect them to an app; set environment variables; add custom domains; read logs, deployments and web analytics; query a database; schedule backups; and estimate monthly cost. Reading and changing data are separate tools. Deleting a resource, changing data with SQL or exposing a database to the internet requires the exact name of the resource as confirmation. You choose the team the assistant can access and can revoke the connection at any time from the Olimpia console.",
+        "longDescription": "Olimpia is a cloud platform with servers in Buenos Aires. Connect your account to work with your projects from the conversation: deploy an app from a folder, a GitHub repository, a Docker image or a template; create Postgres, Redis and S3-compatible buckets and connect them to an app; set environment variables; add custom domains; read logs, deployments and web analytics; query a database; schedule backups; and estimate monthly cost. Reading and changing data are separate tools. Deleting a resource, changing data with SQL or exposing a database to the internet requires the exact name of the resource as confirmation. The plugin does not show or accept credentials: those are managed in the Olimpia console. You choose the team the assistant can access and can revoke the connection at any time from the Olimpia console.",
         "developerName": "Learnbase LLC",
         "category": "Developer Tools",
         "capabilities": [
