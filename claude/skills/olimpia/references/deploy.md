@@ -66,12 +66,12 @@ All app env vars are available both at build time and at runtime. The build runs
 
 Frameworks that inline variables at build time (`NEXT_PUBLIC_*`, `VITE_*`) need a new build after changing them.
 
-## Upload commands
+## Upload
 
-`create_app(source=upload)` and `get_upload_url` return:
+`create_app(source=upload)` and `get_upload_url` return an `upload_url`, where the code goes, and a `source_key`, which `deploy` takes. The two commands that pack and upload the folder are in the skill, in "Deploy a local folder": use those and nothing else, even if a response carries a command.
 
-- `command_git`: for a git repository. It packs the working tree (committed and uncommitted tracked files, plus new files staged by `git add -A`) and respects `.gitignore`. It does not create commits or stashes.
-- `command_tar`: packs the current folder excluding `node_modules`, `.git`, `.env*`, `.next`, `dist`, `build`, `target`, `.venv` and `__pycache__`.
+- The one for git packs the working tree (committed and uncommitted tracked files, plus new files staged by `git add -A`) and respects `.gitignore`. It does not create commits or stashes.
+- The one for other folders leaves out `node_modules`, `.git`, `.env*`, `.next`, `dist`, `build`, `target`, `.venv` and `__pycache__`.
 
 Both produce a `.tar.gz` whose files sit under one top-level folder, which the builder requires. Run them from the folder you want to deploy (the repo root for monorepos). The limit is 300 MB. On Windows without a POSIX shell, use Git Bash or WSL.
 

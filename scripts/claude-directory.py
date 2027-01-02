@@ -37,14 +37,6 @@ text = replace(text, r"\| Connect \| `login` \|[^\n]*\n", "")
 text = replace(text, r"- In the ChatGPT plugin the tools[^\n]*\n", "")
 skill.write_text(text)
 
-deploy = out / "skills" / "olimpia" / "references" / "deploy.md"
-text = replace(
-    deploy.read_text(),
-    r"- `command_git`: `git add -A.*?'<url>'`\. It packs",
-    "- `command_git`: for a git repository. It packs",
-)
-deploy.write_text(text)
-
 data = out / "skills" / "olimpia" / "references" / "data.md"
 data.write_text(data.read_text().replace("${process.env.EMAIL_API_KEY}", "YOUR_EMAIL_API_KEY"))
 
@@ -65,7 +57,7 @@ Reading and changing data are separate tools. Deleting, writing to a database, e
 ## Data
 
 - The MCP server at `api.olimpia.dev` receives the operations and their parameters, runs them on the user's team and records the activity for one year. It does not receive the conversation.
-- To deploy a local folder, the upload command sends the code to Olimpia's object storage (`t3.storage.dev`) with a signed URL that expires in 15 minutes.
+- To deploy a local folder, the skill has the command that packs it and sends it to Olimpia's object storage (`t3.storage.dev`), to a signed URL that expires in 15 minutes. The server only provides that URL, and the skill runs no command that comes from it.
 - What the user creates (apps, databases, files) is stored until they delete it.
 
 ## Links
@@ -77,4 +69,5 @@ Reading and changing data are separate tools. Deleting, writing to a database, e
 """
 )
 for path in out.rglob("*.md"):
-    assert "api.md" not in path.read_text() and "`login`" not in path.read_text(), path
+    text = path.read_text()
+    assert not any(word in text for word in ("api.md", "`login`", "command_git", "command_tar")), path
