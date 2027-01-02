@@ -46,7 +46,7 @@
           "Find out why my last deployment failed.",
           "Show the errors in my app's logs from the last hour."
         ],
-        "brandColor": "#1457E0",
+        "brandColor": "#062EB3",
         "brandColorDark": "#58B0FF",
         "composerIcon": "./assets/icon.png",
         "composerIconDark": "./assets/icon.png",
