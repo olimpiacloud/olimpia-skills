@@ -1,6 +1,6 @@
 {
   "name": "olimpia",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "description": "Deploy and operate apps, Postgres, Redis, buckets and email on Olimpia from Gemini CLI.",
   "contextFileName": "skills/olimpia/SKILL.md",
   "mcpServers": {
